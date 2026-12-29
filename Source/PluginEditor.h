@@ -73,8 +73,11 @@ private:
     // header logo (drawn in paint; the header controls are placed after it)
     static constexpr int kLogoX = 52;                   // after the anvil emblem
     static constexpr const char* kLogoText = "SHIFTFORGE";
+    static constexpr const char* kBylineText = "by AMS";
+    static constexpr int kBylineGap = 6;
     static constexpr const char* kVersionText = "v0.4.1";
     float logoWidth = 150.0f;
+    float bylineWidth = 50.0f;
     juce::Rectangle<float> versionBadge() const;
 
     ShiftForgeProcessor& processor;

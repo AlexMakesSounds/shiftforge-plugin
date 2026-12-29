@@ -120,7 +120,8 @@ void MainPanel::addSlots (Component& parent, int src)
 MainPanel::MainPanel (ShiftForgeProcessor& p) : processor (p)
 {
     setLookAndFeel (&look);
-    logoWidth = GlyphArrangement::getStringWidth (theme::logoFont (theme::kLogoSize), kLogoText);
+    logoWidth   = GlyphArrangement::getStringWidth (theme::logoFont (theme::kLogoSize), kLogoText);
+    bylineWidth = GlyphArrangement::getStringWidth (theme::logoFont (theme::kBylineSize, 0.0f), kBylineText);
     order = processor.getChainOrder();
     lastOrderVersion = processor.getOrderVersion();
 
@@ -697,8 +698,15 @@ void MainPanel::paint (Graphics& g)
 
     const float lx = (float) kLogoX;
     g.setGradientFill (ColourGradient (kAccent, lx, 0.0f, kSrcColours[2], lx + logoWidth, 0.0f, false));
-    g.setFont (theme::logoFont (theme::kLogoSize));
-    g.drawText (kLogoText, Rectangle<float> (lx, 12.0f, logoWidth + 6.0f, 30.0f), Justification::centredLeft, false);
+    const auto lf = theme::logoFont (theme::kLogoSize);
+    const float baseline = 27.0f + (lf.getAscent() - lf.getDescent()) * 0.5f;   // name centred in the 30 px logo strip
+    g.setFont (lf);
+    g.drawSingleLineText (kLogoText, roundToInt (lx), roundToInt (baseline));
+
+    // "by AMS": same font, smaller and muted, on the same baseline (as in SLM by AMS)
+    g.setColour (kText.withAlpha (0.55f));
+    g.setFont (theme::logoFont (theme::kBylineSize, 0.0f));
+    g.drawSingleLineText (kBylineText, roundToInt (lx + logoWidth + (float) kBylineGap), roundToInt (baseline));
 
     const auto badge = versionBadge();
     g.setColour (kAccent.withAlpha (0.6f));
@@ -723,7 +731,7 @@ void MainPanel::paint (Graphics& g)
 Rectangle<float> MainPanel::versionBadge() const
 {
     const float w = GlyphArrangement::getStringWidth (theme::bodyFont (11.0f), kVersionText) + 12.0f;
-    return { (float) kLogoX + logoWidth + 8.0f, 20.0f, w, 16.0f };
+    return { (float) kLogoX + logoWidth + (float) kBylineGap + bylineWidth + 10.0f, 20.0f, w, 16.0f };
 }
 
 void MainPanel::paintOverChildren (Graphics& g)

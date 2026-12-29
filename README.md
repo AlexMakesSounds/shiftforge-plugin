@@ -238,6 +238,6 @@ The drawing code lives in `Source/Theme.h/.cpp` and `Source/UiComponents.h`.
 
 ## v0.4.1
 
-- **Name:** the plugin is now called **ShiftForge by AMS**, with **AMS** as the developer, as in "SLM by AMS". The internal plugin codes are unchanged, so existing projects still load it. Delete the old `ShiftForge.vst3` / `ShiftForge.component` from your plugin folders so the DAW doesn't list it twice.
+- **Name:** the developer is now **AMS** (shown by DAWs next to the plugin name). The plugin and its files stay **ShiftForge**; "by AMS" is shown after the logo in the window, as in SLM by AMS. The internal plugin codes are unchanged, so existing projects still load it.
 - **Window size:** opens at **85 %** by default (new 85 % entry in the Scale menu). Before, the window often opened at 50 % because the saved size was overwritten when the window first appeared; projects saved before this fix open at 85 %.
 - **Undo / Redo:** two arrow buttons next to the Scale menu, plus Cmd/Ctrl+Z and Cmd/Ctrl+Shift+Z (or Ctrl+Y) while the plugin window has focus. They cover everything changed in the window: knobs, switches, presets, Randomise, module order, modulation routing, the curve and MIDI-learn mappings (up to 100 steps). Automation from the DAW is not recorded. Loading a project starts a fresh history.

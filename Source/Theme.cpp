@@ -25,7 +25,7 @@ juce::Font make (juce::Typeface::Ptr tf, float px, float kerning)
 
 juce::Typeface::Ptr bodyTypeface (bool bold) { return bold ? plexBoldTf() : plexTf(); }
 
-juce::Font logoFont (float px)              { return make (logoTf(), px, kLogoKerning); }
+juce::Font logoFont (float px, float kerning) { return make (logoTf(), px, kerning); }
 juce::Font headingFont (float px)           { return make (headingTf(), px, kHeadingKerning); }
 juce::Font bodyFont (float px, bool bold)   { return make (bodyTypeface (bold), px, 0.0f); }
 

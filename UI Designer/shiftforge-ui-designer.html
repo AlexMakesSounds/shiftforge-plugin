@@ -268,20 +268,22 @@ function drawHeader() {
   if (D.logo.style === 'gradient') style = `background:linear-gradient(90deg, ${C.accent}, ${C.src[2]}); -webkit-background-clip:text; color:transparent;`;
   if (D.logo.style === 'outlined') style = `color:transparent; -webkit-text-stroke:1.2px ${C.accent};`;
   if (D.logo.style === 'split') { const h = Math.ceil(t.length/2); const cut = t.toUpperCase().indexOf('FORGE') > 0 ? t.toUpperCase().indexOf('FORGE') : h; inner = `<span style="color:${C.text}">${t.slice(0,cut)}</span><span style="color:${C.accent}">${t.slice(cut)}</span>`; style=''; }
-  const logo = el(P, `<div class="abs" style="left:${x}px;top:12px;height:30px;display:flex;align-items:center;white-space:nowrap;font:700 ${fsz(F.logoSize)} ${fontCss(F.logo)};letter-spacing:${F.logoSpacing}em;${style}${glowF(C.accent,0.6)}">${inner}</div>`);
+  const by = D.logo.byline === false ? '' : `<span style="margin-left:6px;letter-spacing:0;font-size:${fsz(F.logoSize*0.9/1.6)};color:${A(C.text,0.55)}">by AMS</span>`;
+  const logo = el(P, `<div class="abs" style="left:${x}px;top:12px;height:30px;display:flex;align-items:center;white-space:nowrap;font:700 ${fsz(F.logoSize)} ${fontCss(F.logo)}"><div style="display:flex;align-items:baseline"><span style="letter-spacing:${F.logoSpacing}em;${style}${glowF(C.accent,0.6)}">${inner}</span>${by}</div></div>`);
   const lw = logo.getBoundingClientRect().width / currentZoom();
-  const vx = x + lw + 8;
+  const vx = x + lw + 10;
   const vb = D.badges.version;
   const vStyle = vb==='pill' ? `background:${C.accent};color:${C.bg};padding:1px 6px;border-radius:8px;font-weight:700;`
                : vb==='outline' ? `border:1px solid ${A(C.accent,0.6)};color:${C.accent};padding:0 5px;border-radius:8px;` : `color:${A(C.text,0.4)};`;
-  const vEl = el(P, `<div class="abs" style="left:${vx}px;top:20px;height:16px;display:flex;align-items:center;font-size:${fsz(11)};${vStyle}">v0.4</div>`);
+  const vEl = el(P, `<div class="abs" style="left:${vx}px;top:20px;height:16px;display:flex;align-items:center;font-size:${fsz(11)};${vStyle}">v0.4.1</div>`);
   const left = Math.max(194, Math.ceil(vx + vEl.getBoundingClientRect().width / currentZoom() + 14));   // header controls move right if the logo is wider
 
   // header controls (positions from MainPanel::resized)
   const y = 14, h = 34;
   textButton(left, y+4, 118, h-8, 'RANDOMISE', true);
   toggle(left+126, y+6, 104, h-12, 'Shuffle order', ON.shuffle, C.accent, () => { ON.shuffle=!ON.shuffle; render(); });
-  el(P, `<div class="abs" style="left:${left+242}px;top:${y}px;height:${h}px;width:${814-left-250}px;overflow:hidden;display:flex;align-items:center;color:${C.warn};font-size:${fsz(12)}">LFO 1  >  Pitch Shift: Pitch   (slot 1)</div>`);
+  el(P, `<div class="abs" style="left:${left+242}px;top:${y}px;height:${h}px;width:${730-left-242}px;overflow:hidden;display:flex;align-items:center;color:${C.warn};font-size:${fsz(12)}">LFO 1  >  Pitch Shift: Pitch   (slot 1)</div>`);
+  [[738,'M9 5L4 10l5 5 M4 10h10a5 5 0 0 1 0 10h-4'],[772,'M15 5l5 5-5 5 M20 10H10a5 5 0 0 0 0 10h4']].forEach(([bx,p]) => el(P, `<div class="ctl" style="${box(bx,y+4,30,h-8)}justify-content:center;background:${brighter(C.panel,0.12)};border:1px solid ${A(C.text,0.12)};border-radius:${D.panel.ctlRadius}px"><svg width="18" height="18" viewBox="0 0 24 24"><path d="${p}" fill="none" stroke="${A(C.accent,0.85)}" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>`));
   label(814, y, 44, h, 'Scale');
   combo(P, 858, y+4, 84, h-8, '100%');
   label(958, y, 50, h, 'Preset');

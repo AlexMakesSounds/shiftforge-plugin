@@ -73,7 +73,7 @@ public:
     juce::AudioProcessorEditor* createEditor() override;
     bool hasEditor() const override { return true; }
 
-    const juce::String getName() const override { return "ShiftForge by AMS"; }
+    const juce::String getName() const override { return "ShiftForge"; }
     bool acceptsMidi() const override { return true; }      // CC messages drive MIDI-learn mappings, note-ons restart LFO 3's delay
     juce::AudioProcessorParameter* getBypassParameter() const override { return ranged[(size_t) pBypass]; }
     void processBlockBypassed (juce::AudioBuffer<float>& b, juce::MidiBuffer& m) override { processBlock (b, m); }   // bypass is handled (and crossfaded) inside the engine

@@ -10,10 +10,11 @@ constexpr float kHeadingKerning = 0.10f;   // letter spacing of box titles and c
 constexpr float kLogoKerning    = 0.10f;
 constexpr float kPanelRadius    = 14.0f;   // box corners
 constexpr float kLogoSize       = 25.0f;
+constexpr float kBylineSize     = kLogoSize * 0.9f / 1.6f;   // "by AMS" after the name, sized like in SLM by AMS
 
 juce::Typeface::Ptr bodyTypeface (bool bold);
 
-juce::Font logoFont (float px);                         // Blanka
+juce::Font logoFont (float px, float kerning = kLogoKerning);   // Blanka
 juce::Font headingFont (float px);                      // Saira Condensed Bold, letter-spaced
 juce::Font bodyFont (float px, bool bold = false);      // IBM Plex Sans
 
