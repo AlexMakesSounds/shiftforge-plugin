@@ -73,7 +73,7 @@ public:
     juce::AudioProcessorEditor* createEditor() override;
     bool hasEditor() const override { return true; }
 
-    const juce::String getName() const override { return "ShiftForge"; }
+    const juce::String getName() const override { return "ShiftForge by AMS"; }
     bool acceptsMidi() const override { return true; }      // CC messages drive MIDI-learn mappings, note-ons restart LFO 3's delay
     juce::AudioProcessorParameter* getBypassParameter() const override { return ranged[(size_t) pBypass]; }
     void processBlockBypassed (juce::AudioBuffer<float>& b, juce::MidiBuffer& m) override { processBlock (b, m); }   // bypass is handled (and crossfaded) inside the engine
@@ -86,7 +86,7 @@ public:
     const juce::String getProgramName (int index) override;
     void changeProgramName (int, const juce::String&) override {}
 
-    static constexpr int kStateVersion = 4;      // written into the plugin state and user presets (absent before v0.4)
+    static constexpr int kStateVersion = 5;      // written into the plugin state and user presets (absent before v0.4; 5 = window size fixed)
     void getStateInformation (juce::MemoryBlock&) override;
     void setStateInformation (const void*, int) override;
 
@@ -129,7 +129,15 @@ public:
     const sf::Display& getDisplay() const { return engine.display; }
     std::atomic<float> lfo3Value { 0.0f }, lfo3Phase { 0.0f };
 
-    float uiScale = 1.0f;                        // 0.5 .. 2
+    static constexpr float kDefaultUiScale = 0.85f;
+    float uiScale = kDefaultUiScale;             // 0.5 .. 2
+
+    // --- undo / redo of everything the user changes in the window (parameters, presets, order, routing, curve, MIDI map)
+    void undoCheckpoint();                       // records the current settings if they differ from the last recorded ones
+    bool canUndo() const { return undoIndex > 0; }
+    bool canRedo() const { return undoIndex + 1 < (int) undoStates.size(); }
+    void undo();
+    void redo();
     juce::AudioProcessorValueTreeState apvts;
 
     // applies pending message-thread work now (CC values, latency changes); for tests that run without a message loop
@@ -137,6 +145,12 @@ public:
 
 private:
     void handleAsyncUpdate() override;
+    juce::MemoryBlock captureUndoState();        // the plugin state without the window size
+    void applyState (const void*, int);
+    void restoreUndoState (int index);
+    std::vector<juce::MemoryBlock> undoStates;
+    int undoIndex = -1;
+    static constexpr int kMaxUndo = 100;
     void handleMidi (const juce::MidiBuffer&);
     void setCurveShape (int shapeId);
     sf::Params toParams (const float* v) const;

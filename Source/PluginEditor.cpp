@@ -341,6 +341,19 @@ MainPanel::MainPanel (ShiftForgeProcessor& p) : processor (p)
     }
     for (auto* l : { &presetLabel, &scaleLabel }) { l->setColour (Label::textColourId, kText); addAndMakeVisible (l); }
 
+    // undo / redo
+    undoButton.setTooltip ("Undo the last change (Cmd/Ctrl+Z)");
+    redoButton.setTooltip ("Redo (Cmd/Ctrl+Shift+Z)");
+    undoButton.onClick = [this] { processor.undoCheckpoint(); processor.undo(); refreshUndoButtons(); };
+    redoButton.onClick = [this] { processor.undoCheckpoint(); processor.redo(); refreshUndoButtons(); };
+    addAndMakeVisible (undoButton);
+    addAndMakeVisible (redoButton);
+    actionWatcher.onAction = [this] { checkpointTicks = 4; };            // check about 0.13 s after the mouse is released
+    juce::Desktop::getInstance().addGlobalMouseListener (&actionWatcher);   // also sees clicks in pop-up menus (presets, targets)
+    setWantsKeyboardFocus (true);
+    processor.undoCheckpoint();                                              // the starting point
+    refreshUndoButtons();
+
     setSize (kBaseW, kBaseH);
     layoutModules (false);
     startTimerHz (30);
@@ -550,8 +563,30 @@ void MainPanel::showLearnMenu (const Ctl& c)
     });
 }
 
+void MainPanel::refreshUndoButtons()
+{
+    undoButton.setEnabled (processor.canUndo());
+    redoButton.setEnabled (processor.canRedo());
+}
+
+bool MainPanel::keyPressed (const KeyPress& k)
+{
+    const auto mods = k.getModifiers();
+    const bool cmd = mods.isCommandDown();
+    const int key = CharacterFunctions::toLowerCase ((juce_wchar) k.getKeyCode());
+    if (cmd && key == 'z' && ! mods.isShiftDown()) { processor.undoCheckpoint(); processor.undo(); refreshUndoButtons(); return true; }
+    if ((cmd && key == 'z' && mods.isShiftDown()) || (cmd && key == 'y')) { processor.undoCheckpoint(); processor.redo(); refreshUndoButtons(); return true; }
+    return false;
+}
+
 void MainPanel::timerCallback()
 {
+    if (checkpointTicks > 0 && --checkpointTicks == 0)
+    {
+        if (ModifierKeys::currentModifiers.isAnyMouseButtonDown()) checkpointTicks = 1;   // still dragging: wait
+        else { processor.undoCheckpoint(); refreshUndoButtons(); }
+    }
+
     for (auto* v : { lfo1View.get(), lfo2View.get(), lfo3View.get(), envView.get() }) v->tick();
     if (animator.isAnimating()) repaint();     // box shadows follow boxes that slide into place
     curveEditor->repaint();
@@ -850,6 +885,10 @@ void MainPanel::resized()
     header.removeFromRight (16);
     scaleBox.setBounds (header.removeFromRight (84).reduced (0, 4));
     scaleLabel.setBounds (header.removeFromRight (44));
+    header.removeFromRight (12);
+    redoButton.setBounds (header.removeFromRight (30).reduced (0, 4));
+    header.removeFromRight (4);
+    undoButton.setBounds (header.removeFromRight (30).reduced (0, 4));
     // the header controls start after the logo and its version badge
     const int headerLeft = jmax (194, (int) std::ceil (versionBadge().getRight()) + 14);
     header.removeFromLeft (headerLeft - kMargin);
@@ -857,7 +896,7 @@ void MainPanel::resized()
     header.removeFromLeft (8);
     shuffleToggle.setBounds (header.removeFromLeft (104).reduced (0, 6));
     header.removeFromLeft (12);
-    statusLabel.setBounds (header.removeFromLeft (jmin (440, scaleLabel.getX() - header.getX() - 8)));
+    statusLabel.setBounds (header.removeFromLeft (jmin (440, undoButton.getX() - header.getX() - 8)));
 
     layoutModules (false);
     outPanel->setBounds (kMargin + sf::kNumChain * (kModW + kModGap), kRowY, kOutW, kModH);
@@ -881,12 +920,15 @@ ShiftForgeEditor::ShiftForgeEditor (ShiftForgeProcessor& p) : AudioProcessorEdit
     addAndMakeVisible (panel);
     panel.onScale = [this] (float s) { setSize (roundToInt ((float) MainPanel::kBaseW * s), roundToInt ((float) MainPanel::kBaseH * s)); };
 
+    // read the saved size first: setting the size limits below resizes the (still empty) window to the minimum,
+    // which would otherwise overwrite the saved size with 50 %
+    const float s = jlimit (MainPanel::kMinScale, MainPanel::kMaxScale, processor.uiScale);
+
     setResizable (true, true);
     setResizeLimits (roundToInt ((float) MainPanel::kBaseW * MainPanel::kMinScale), roundToInt ((float) MainPanel::kBaseH * MainPanel::kMinScale),
                      roundToInt ((float) MainPanel::kBaseW * MainPanel::kMaxScale), roundToInt ((float) MainPanel::kBaseH * MainPanel::kMaxScale));
     getConstrainer()->setFixedAspectRatio ((double) MainPanel::kBaseW / (double) MainPanel::kBaseH);
 
-    const float s = jlimit (MainPanel::kMinScale, MainPanel::kMaxScale, processor.uiScale);
     setSize (roundToInt ((float) MainPanel::kBaseW * s), roundToInt ((float) MainPanel::kBaseH * s));
 }
 

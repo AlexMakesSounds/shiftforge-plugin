@@ -59,6 +59,34 @@ public:
     }
 };
 
+// Square header button showing a line icon (24 x 24 SVG path), e.g. undo / redo. Greyed out when disabled.
+class IconButton : public juce::Button
+{
+public:
+    IconButton (const juce::String& name, const char* svgPath) : juce::Button (name), svg (svgPath) {}
+
+    void paintButton (juce::Graphics& g, bool over, bool down) override
+    {
+        const auto r = getLocalBounds().toFloat();
+        const bool on = isEnabled();
+        auto bg = kPanel.brighter (0.12f);
+        if (on && down) bg = bg.brighter (0.15f); else if (on && over) bg = bg.brighter (0.07f);
+        g.setColour (bg.withMultipliedAlpha (on ? 1.0f : 0.5f));
+        g.fillRect (r);
+        g.setColour (kText.withAlpha (on ? 0.12f : 0.06f));
+        g.drawRect (r.reduced (0.5f), 1.0f);
+
+        const float s = juce::jmin (r.getWidth(), r.getHeight()) * 0.7f / 24.0f;
+        auto p = theme::svgPath (svg);
+        p.applyTransform (juce::AffineTransform::scale (s).translated (r.getCentreX() - 12.0f * s, r.getCentreY() - 12.0f * s));
+        g.setColour (kAccent.withAlpha (on ? (over ? 1.0f : 0.85f) : 0.25f));
+        g.strokePath (p, juce::PathStrokeType (1.8f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+    }
+
+private:
+    const char* svg;
+};
+
 // Little padlock: locked modules are skipped by the randomiser.
 class LockButton : public juce::ToggleButton
 {

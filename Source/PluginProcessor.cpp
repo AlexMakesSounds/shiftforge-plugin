@@ -1134,14 +1134,68 @@ void ShiftForgeProcessor::migrateState (ValueTree& tree) const
 
 void ShiftForgeProcessor::setStateInformation (const void* data, int size)
 {
+    // a project (or the host) loads a state: the undo history starts again from here
+    undoStates.clear();
+    undoIndex = -1;
+    applyState (data, size);
+}
+
+//==============================================================================
+// Undo / redo: snapshots of the whole plugin state (except the window size), taken by the editor after each
+// mouse action that changed something.
+MemoryBlock ShiftForgeProcessor::captureUndoState()
+{
+    auto state = apvts.copyState();
+    state.setProperty ("program", currentProgram, nullptr);
+    state.setProperty ("presetName", presetName, nullptr);
+    state.setProperty ("midiMap", serialiseMidiMap(), nullptr);
+    state.setProperty ("curve", curveToString(), nullptr);
+    state.setProperty ("order", orderToString(), nullptr);
+    state.setProperty ("locks", lockMask.load(), nullptr);
+    state.setProperty ("shuffleOrder", shuffleOrderOnRandom.load(), nullptr);
+    state.setProperty ("sfVersion", kStateVersion, nullptr);
+    MemoryBlock mb;
+    if (auto xml = state.createXml()) copyXmlToBinary (*xml, mb);
+    return mb;
+}
+
+void ShiftForgeProcessor::undoCheckpoint()
+{
+    auto now = captureUndoState();
+    if (undoIndex >= 0 && undoStates[(size_t) undoIndex] == now) return;
+    undoStates.resize ((size_t) (undoIndex + 1));          // a new change drops the redo steps
+    undoStates.push_back (std::move (now));
+    if ((int) undoStates.size() > kMaxUndo + 1) undoStates.erase (undoStates.begin());
+    undoIndex = (int) undoStates.size() - 1;
+}
+
+void ShiftForgeProcessor::restoreUndoState (int index)
+{
+    if (index < 0 || index >= (int) undoStates.size()) return;
+    const float keepScale = uiScale;
+    const auto& mb = undoStates[(size_t) index];
+    applyState (mb.getData(), (int) mb.getSize());
+    uiScale = keepScale;
+    undoIndex = index;
+    undoStates[(size_t) index] = captureUndoState();       // exactly what is live now, so the next check sees no change
+    updateHostDisplay (ChangeDetails().withNonParameterStateChanged (true));
+}
+
+void ShiftForgeProcessor::undo() { if (canUndo()) restoreUndoState (undoIndex - 1); }
+void ShiftForgeProcessor::redo() { if (canRedo()) restoreUndoState (undoIndex + 1); }
+
+void ShiftForgeProcessor::applyState (const void* data, int size)
+{
     if (auto xml = getXmlFromBinary (data, size))
         if (xml->hasTagName (apvts.state.getType()))
         {
             auto tree = ValueTree::fromXml (*xml);
+            const int savedVersion = (int) tree.getProperty ("sfVersion", 0);
             migrateState (tree);
             currentProgram = (int) tree.getProperty ("program", 0);
             presetName = tree.getProperty ("presetName", getProgramName (currentProgram)).toString();
-            uiScale = jlimit (0.5f, 2.0f, (float) tree.getProperty ("uiScale", 1.0));
+            // before v5 the window size could be saved wrongly as 50 % when the window first opened: use the default instead
+            uiScale = savedVersion >= 5 ? jlimit (0.5f, 2.0f, (float) tree.getProperty ("uiScale", kDefaultUiScale)) : kDefaultUiScale;
 
             curveFromString (tree.getProperty ("curve", "").toString());
             orderFromString (tree.getProperty ("order", "").toString());

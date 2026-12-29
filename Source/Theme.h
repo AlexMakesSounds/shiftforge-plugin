@@ -38,5 +38,7 @@ namespace icon
     constexpr const char* hexagon = "M12 1.5l9.1 5.25v10.5L12 22.5l-9.1-5.25V6.75z";
     constexpr const char* lockClosed = "M8.5 11V8a3.5 3.5 0 0 1 7 0v3";
     constexpr const char* lockOpen   = "M12 11V7a3.5 3.5 0 0 1 7 0";
+    constexpr const char* undo       = "M9 5L4 10l5 5 M4 10h10a5 5 0 0 1 0 10h-4";
+    constexpr const char* redo       = "M15 5l5 5-5 5 M20 10H10a5 5 0 0 0 0 10h4";
 }
 } // namespace sfui::theme

@@ -10,18 +10,19 @@ class MainPanel : public juce::Component, public juce::DragAndDropContainer, pri
 public:
     static constexpr int kBaseW = 1380, kBaseH = 850;
     static constexpr float kMinScale = 0.5f, kMaxScale = 2.0f;
-    static constexpr int kNumScales = 7;                        // 50, 75, 100, 125, 150, 175, 200 %
-    static float scaleStep (int i) { static const float s[kNumScales] = { 0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 1.75f, 2.0f }; return s[juce::jlimit (0, kNumScales - 1, i)]; }
+    static constexpr int kNumScales = 8;                        // 50, 75, 85, 100, 125, 150, 175, 200 %
+    static float scaleStep (int i) { static const float s[kNumScales] = { 0.5f, 0.75f, 0.85f, 1.0f, 1.25f, 1.5f, 1.75f, 2.0f }; return s[juce::jlimit (0, kNumScales - 1, i)]; }
     // geometry of the module row (five re-orderable boxes, then the fixed output box)
     static constexpr int kMargin = 14, kRowY = 56, kModW = 224, kModH = 166, kModGap = 12, kOutW = 172;
 
     explicit MainPanel (ShiftForgeProcessor&);
-    ~MainPanel() override { stopTimer(); setLookAndFeel (nullptr); }
+    ~MainPanel() override { juce::Desktop::getInstance().removeGlobalMouseListener (&actionWatcher); stopTimer(); setLookAndFeel (nullptr); }
 
     void paint (juce::Graphics&) override;
     void paintOverChildren (juce::Graphics&) override;
     void resized() override;
     void mouseDown (const juce::MouseEvent&) override;
+    bool keyPressed (const juce::KeyPress&) override;     // Cmd/Ctrl+Z undo, Cmd/Ctrl+Shift+Z or Ctrl+Y redo
 
     void setScaleDisplay (float scale);
     std::function<void (float)> onScale;
@@ -72,7 +73,7 @@ private:
     // header logo (drawn in paint; the header controls are placed after it)
     static constexpr int kLogoX = 52;                   // after the anvil emblem
     static constexpr const char* kLogoText = "SHIFTFORGE";
-    static constexpr const char* kVersionText = "v0.4";
+    static constexpr const char* kVersionText = "v0.4.1";
     float logoWidth = 150.0f;
     juce::Rectangle<float> versionBadge() const;
 
@@ -116,6 +117,17 @@ private:
     juce::TextButton shapesButton { "Shapes..." };
 
     juce::ComboBox presetBox, scaleBox;
+    // undo / redo: a global mouse watcher notices when the user finished an action, then the timer records a checkpoint
+    struct ActionWatcher : juce::MouseListener
+    {
+        std::function<void()> onAction;
+        void mouseUp (const juce::MouseEvent&) override { if (onAction) onAction(); }
+        void mouseWheelMove (const juce::MouseEvent&, const juce::MouseWheelDetails&) override { if (onAction) onAction(); }
+    } actionWatcher;
+    int checkpointTicks = 0;
+    void refreshUndoButtons();
+    sfui::IconButton undoButton { "Undo", sfui::theme::icon::undo }, redoButton { "Redo", sfui::theme::icon::redo };
+
     juce::TextButton saveButton { "Save..." }, folderButton { "Folder" }, randomButton { "RANDOMISE" };
     sfui::LearnToggle shuffleToggle;
     juce::Label statusLabel;

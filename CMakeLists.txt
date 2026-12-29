@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(ShiftForge VERSION 0.4.0)
+project(ShiftForge VERSION 0.4.1)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -23,11 +23,13 @@ endif()
 option(SF_COPY_AFTER_BUILD "Copy the plugin into your system plugin folder after building" OFF)
 
 juce_add_plugin(ShiftForge
-    COMPANY_NAME "ShiftForge"
+    COMPANY_NAME "AMS"
+    COMPANY_COPYRIGHT "Copyright 2026 AMS"
+    BUNDLE_ID com.ams.shiftforge
     PLUGIN_MANUFACTURER_CODE Sfrg
     PLUGIN_CODE Sft1
     FORMATS ${SF_FORMATS}
-    PRODUCT_NAME "ShiftForge"
+    PRODUCT_NAME "ShiftForge by AMS"
     IS_SYNTH FALSE
     NEEDS_MIDI_INPUT TRUE
     NEEDS_MIDI_OUTPUT FALSE
